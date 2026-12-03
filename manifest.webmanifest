@@ -1,0 +1,15 @@
+{
+  "name": "Earth Angels",
+  "short_name": "Earth Angels",
+  "description": "A voice-first golden companion for our beloved elders. By Michelle McBean.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf3dd",
+  "theme_color": "#fdf3dd",
+  "lang": "en",
+  "categories": ["health", "lifestyle", "education"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

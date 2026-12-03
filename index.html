@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#fdf3dd">
+<meta name="description" content="Earth Angels — a voice-first golden companion for our beloved elders. By Michelle McBean.">
+<title>Earth Angels</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="sky"></div>
+<div class="aura a1"></div><div class="aura a2"></div><div class="aura a3"></div>
+
+<div id="app">
+
+  <!-- ============ SIGN IN ============ -->
+  <section id="view-signin" class="view active">
+    <div class="crest"><span class="halo">👼</span></div>
+    <p class="brand">Earth Angels</p>
+    <h1 class="title-gold">Hello, Sweet One</h1>
+    <p class="subtitle">Type your name. Then pick four numbers.<br>Only you will know your numbers.</p>
+    <div class="card">
+      <label for="in-name">Your name</label>
+      <input type="text" id="in-name" placeholder="Type your name here" autocomplete="off">
+      <p class="center" style="margin: 1rem 0 0.2rem"><strong>Your four numbers</strong></p>
+      <p class="center muted" style="margin: 0 0 0.4rem">Pick any four numbers. Like 1-2-3-4.</p>
+      <div class="pin-row">
+        <input type="tel" id="pin-1" maxlength="1" inputmode="numeric">
+        <input type="tel" id="pin-2" maxlength="1" inputmode="numeric">
+        <input type="tel" id="pin-3" maxlength="1" inputmode="numeric">
+        <input type="tel" id="pin-4" maxlength="1" inputmode="numeric">
+      </div>
+      <p id="signin-error" class="center muted"></p>
+      <button class="btn gold" id="btn-signin" onclick="App.signIn()">✨ Come In</button>
+    </div>
+    <p class="center muted">Made by Michelle McBean<br>
+    <button class="back-link" onclick="App.go('about')">About Earth Angels</button></p>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view">
+    <div class="crest"><span class="halo">👼</span></div>
+    <p class="brand">Earth Angels</p>
+    <h1 class="title-gold" id="home-greeting">Welcome</h1>
+    <p class="subtitle" id="home-streak"></p>
+
+    <div class="word-card" id="word-of-day"></div>
+    <div id="checkin-area"></div>
+    <div id="mood-area"></div>
+
+    <div class="listen-bar">
+      <button class="btn sky" onclick="App.listenToScreen(this)">🔊 <span>Read this page to me</span></button>
+    </div>
+
+    <div class="home-grid">
+      <button class="btn" onclick="App.go('ask')"><span class="emoji">🗣️</span><strong>Talk</strong><small>Your angel listens</small></button>
+      <button class="btn" onclick="App.go('michelle')"><span class="emoji">👑</span><strong>Ask Michelle</strong><small>Archangel, day and night</small></button>
+      <button class="btn" onclick="App.go('friends')"><span class="emoji">💞</span><strong>Golden Friends</strong><small>A friend, always home</small></button>
+      <button class="btn" onclick="App.go('scam')"><span class="emoji">🛡️</span><strong>Lie Check</strong><small>Is someone lying to you?</small></button>
+      <button class="btn" onclick="App.go('lessons')"><span class="emoji">📖</span><strong>My Lessons</strong><small>One small lesson a day</small></button>
+      <button class="btn" onclick="App.go('school')"><span class="emoji">🌐</span><strong>Internet School</strong><small>Learn the phone, safely</small></button>
+      <button class="btn rose" onclick="App.go('help')"><span class="emoji">🆘</span><strong>Help Me Now</strong><small>Help comes fast here</small></button>
+      <button class="btn" onclick="App.go('abuse')"><span class="emoji">🕊️</span><strong>Stop the Hurt</strong><small>Know your rights</small></button>
+      <button class="btn" onclick="App.go('todo')"><span class="emoji">✨</span><strong>Do It For Me</strong><small>Michelle makes it easy</small></button>
+      <button class="btn" onclick="App.go('plans')"><span class="emoji">👑</span><strong>My Plan</strong><small>Free, and golden</small></button>
+    </div>
+
+    <div class="listen-bar">
+      <button class="btn" onclick="App.go('video')">📹 Video Call Michelle</button>
+      <button class="btn" onclick="App.go('case')">📝 My Proof Paper</button>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.go('settings')">⚙️ Settings</button>
+    </div>
+  </section>
+
+  <!-- ============ ASK / TALK ============ -->
+  <section id="view-ask" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Talk to Your Angel</h1>
+    <p class="subtitle">Press the big gold button. Then just talk.<br>You can also type, if you like.</p>
+    <div class="card">
+      <div class="chat-log" id="chat-log"></div>
+      <input type="text" id="chat-input" placeholder="Type here, if you like…">
+      <div class="listen-bar">
+        <button class="btn gold mic-btn" id="mic-btn" onclick="App.toggleMic(this)">🎙️ Press to talk</button>
+        <button class="btn" onclick="App.sendChat()" style="max-width:9rem">Send 💛</button>
+      </div>
+      <p class="center muted">Your angel will never ask for your money numbers. Never.</p>
+    </div>
+  </section>
+
+  <!-- ============ ASK ARCHANGEL MICHELLE (24/7, AI) ============ -->
+  <section id="view-michelle" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <div class="crest"><span class="halo">👑</span></div>
+    <h1 class="title-gold">Archangel Michelle</h1>
+    <p class="subtitle">Michelle is here day and night.<br>She remembers you. She answers anything.</p>
+    <div class="card">
+      <div id="michelle-memory"></div>
+      <div class="chat-log" id="michelle-log"></div>
+      <input type="text" id="michelle-input" placeholder="Ask Michelle anything…">
+      <div class="listen-bar">
+        <button class="btn gold mic-btn" id="mmic-btn" onclick="App.toggleMMic(this)">🎙️ Press to talk</button>
+        <button class="btn" onclick="App.sendMichelle()" style="max-width:9rem">Send 💛</button>
+      </div>
+      <p class="center muted">Michelle will never ask for your money numbers. Never.</p>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.go('video')">📹 Video Call Michelle</button>
+    </div>
+  </section>
+
+  <!-- ============ GOLDEN FRIENDS ============ -->
+  <section id="view-friends" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Golden Friends</h1>
+    <p class="subtitle">Some days you just want company.<br>These friends are always home, and always kind.</p>
+    <div id="friends-body"></div>
+    <div class="card" id="friends-chat" style="display:none">
+      <div class="chat-log" id="friends-log"></div>
+      <input type="text" id="friends-input" placeholder="Type to your friend…">
+      <div class="listen-bar">
+        <button class="btn gold" onclick="App.sendFriend()" style="text-align:center">Send 💛</button>
+      </div>
+      <p class="center muted">Your friends are loving company, and they always watch out for you too. If you ever feel like you want to hurt yourself, press Help Me Now, or call 988. Real humans are waiting for you, day and night.</p>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ VIDEO CALL ============ -->
+  <section id="view-video" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Video Call Michelle</h1>
+    <p class="subtitle">Press the gold button. Michelle will see you and hear you.<br>You can see her face. Like a visit.</p>
+    <div class="card">
+      <div id="video-room" style="display:none">
+        <iframe id="jitsi-frame" allow="camera; microphone; fullscreen; display-capture" style="width:100%;height:55vh;border:1px solid rgba(212,175,55,.5);border-radius:20px;background:#fffdf6" title="Video call"></iframe>
+      </div>
+      <button class="btn gold" id="video-start" onclick="App.startVideo()">📹 Start my video call</button>
+      <a class="btn" id="video-open" href="#" target="_blank" rel="noopener" style="text-decoration:none; display:none">🔗 Open the video room full screen</a>
+      <p class="center muted" id="video-note">You can also call Michelle the old way:</p>
+      <a class="btn sky" id="video-phone" href="tel:" style="text-decoration:none">📞 Call Michelle by phone</a>
+    </div>
+  </section>
+
+  <!-- ============ LIE CHECK / SCAM ============ -->
+  <section id="view-scam" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Is Someone Lying?</h1>
+    <p class="subtitle">Did someone call you, send you a letter, or text you?<br>Show me. I will tell you if it is a lie.</p>
+    <div class="card">
+      <label for="scam-photo">Take a picture of it</label>
+      <input type="file" id="scam-photo" accept="image/*" capture="environment" onchange="App.scamPhoto(this)">
+      <img id="scam-img" class="photo-preview" style="display:none" alt="Your photo">
+      <label for="scam-text">Or tell me what they said</label>
+      <input type="text" id="scam-text" placeholder="They said…">
+      <button class="btn gold" onclick="App.checkScam()">🛡️ Is it a lie? Check it</button>
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+      <div id="scam-result"></div>
+      <button class="btn" onclick="App.logToCase()">📝 Save this to My Proof Paper</button>
+    </div>
+  </section>
+
+  <!-- ============ LESSONS ============ -->
+  <section id="view-lessons" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">My Lessons</h1>
+    <p class="subtitle" id="lessons-stage"></p>
+    <div class="card">
+      <div class="progress-track"><div class="progress-fill" id="lessons-progress" style="width:0%"></div></div>
+      <p class="center muted" id="lessons-count"></p>
+      <div class="lesson-grid" id="lesson-grid"></div>
+      <p class="center muted">Gold circles are done. Tap the next number to start.</p>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ LESSON DETAIL ============ -->
+  <section id="view-lesson" class="view">
+    <button class="back-link" onclick="App.go('lessons')">← My Lessons</button>
+    <h1 class="title-gold" id="lesson-title"></h1>
+    <p class="subtitle" id="lesson-sub"></p>
+    <div class="card">
+      <span class="chip" id="lesson-stage"></span>
+      <h3>🕊️ A prayer for you today</h3>
+      <p id="lesson-devotion" style="margin: 0.5rem 0 1rem; line-height:1.6"></p>
+      <h3>🌟 One small thing to do</h3>
+      <p id="lesson-activity" style="margin: 0.5rem 0 1rem; line-height:1.6"></p>
+      <button class="btn gold" onclick="App.speakLesson()">🔊 Read my lesson to me</button>
+      <button class="btn" onclick="App.completeLesson()" id="btn-done-lesson">✅ I did it</button>
+    </div>
+  </section>
+
+  <!-- ============ HELP ============ -->
+  <section id="view-help" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Help Me Now</h1>
+    <p class="subtitle">Do not worry. You are safe.<br>Press a button and help will come.</p>
+    <div class="card">
+      <a class="btn rose" href="tel:911" style="text-decoration:none">📞 Call 911 now</a>
+      <a class="btn rose" href="tel:988" style="text-decoration:none">💛 Call 988 — for heavy hearts</a>
+      <p class="center muted">If you are in danger, press the red button.<br>If your heart is very heavy and you feel like giving up, press 988. A kind human answers, day and night.<br>Here is what to say to them:</p>
+      <div class="card" style="background:#fffdf6">
+        <p id="help-script" style="line-height:1.6"></p>
+        <button class="btn" onclick="App.speak(App.helpScriptText())">🔊 Read it to me</button>
+      </div>
+      <a class="btn gold" id="help-contact-btn" href="#" style="text-decoration:none">💛 Call my helper</a>
+      <a class="btn" id="help-sms-btn" href="#" style="text-decoration:none">✉️ Send my helper a message</a>
+      <a class="btn" id="help-michelle-btn" href="#" style="text-decoration:none">👑 Call Michelle</a>
+      <p class="center muted" id="help-contact-note"></p>
+      <button class="btn" onclick="App.go('settings')">Change who my helper is</button>
+    </div>
+  </section>
+
+  <!-- ============ STOP THE HURT (ABUSE HELP) ============ -->
+  <section id="view-abuse" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Stop the Hurt</h1>
+    <p class="subtitle">Nobody is allowed to hurt you. Not family. Not anybody.<br>Here is what hurt looks like, and what to do.</p>
+    <div id="abuse-body"></div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ INTERNET SCHOOL ============ -->
+  <section id="view-school" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Internet School</h1>
+    <p class="subtitle">Never learned the internet? No shame, beloved.<br>Ten little lessons. One at a time.</p>
+    <div class="card">
+      <div class="lesson-grid" id="school-grid"></div>
+      <p class="center muted">Tap a lesson. It reads itself to you.</p>
+    </div>
+    <div id="school-detail"></div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ DO IT FOR ME ============ -->
+  <section id="view-todo" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Do It For Me</h1>
+    <p class="subtitle">Too hard? Michelle does it with you.<br>Press a gold button and follow her voice.</p>
+    <div id="todo-body"></div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ MY PROOF PAPER ============ -->
+  <section id="view-case" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">My Proof Paper</h1>
+    <p class="subtitle">Write down what happened. This is your proof.<br>You can send it to your helper, to a lawyer, or to the state.</p>
+    <div class="card">
+      <label for="case-what">What happened?</label>
+      <input type="text" id="case-what" placeholder="He took my check and yelled at me…">
+      <label for="case-who">Who did it?</label>
+      <input type="text" id="case-who" placeholder="Their name, or say: I did not know">
+      <button class="btn gold" onclick="App.saveCaseNote()">📝 Save this to my paper</button>
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+      <div id="case-list"></div>
+      <div class="listen-bar">
+        <a class="btn sky" id="case-mail" href="#" style="text-decoration:none">✉️ Send my paper to my helper</a>
+        <button class="btn" onclick="App.copyCase()">📋 Copy my paper</button>
+      </div>
+      <p class="center muted">Today's date is written on every note. Nobody can change it.</p>
+    </div>
+  </section>
+
+  <!-- ============ PLANS (FREE / SUBSCRIPTION) ============ -->
+  <section id="view-plans" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">My Plan</h1>
+    <p class="subtitle">Earth Angels is free forever.<br>Golden Angel adds more love for a few dollars a month.</p>
+    <div class="card">
+      <h3>💛 Beloved — Free</h3>
+      <p class="muted">You get, forever free:</p>
+      <p style="margin-top:0.3rem; line-height:1.7">✓ Your angel and your Golden Friends<br>✓ Lie Check<br>✓ Lessons, day 1 to day 7<br>✓ I am okay today check-in<br>✓ Help Me Now and Call 988<br>✓ Stop the Hurt<br>✓ Internet School<br>✓ Do It For Me</p>
+    </div>
+    <div class="card" style="border-width:2px">
+      <h3>👑 Golden Angel — $9.99 a month</h3>
+      <p class="muted">Everything free, plus:</p>
+      <p style="margin-top:0.3rem; line-height:1.7">✓ Ask Archangel Michelle, day and night<br>✓ Video call with Michelle<br>✓ All 30 lessons and prayers<br>✓ My Proof Paper (evidence records)</p>
+      <button class="btn gold" onclick="App.subscribe()">👑 Become a Golden Angel</button>
+      <p class="center muted" id="plans-note"></p>
+    </div>
+    <div class="card">
+      <h3>💵 No card? No problem</h3>
+      <p class="muted">Ways to pay, even without a bank card:</p>
+      <button class="btn" onclick="App.go('pay')">Read the easy ways to pay</button>
+    </div>
+    <div class="card">
+      <h3>🏛️ On Medicaid? It may be free</h3>
+      <p class="muted">We are asking states to cover Earth Angels for seniors. Show your caseworker the letter in the app.</p>
+      <button class="btn" onclick="App.go('pay')">See the letter for my caseworker</button>
+    </div>
+    <div class="card">
+      <h3>📜 My golden steps</h3>
+      <div id="plan-steps"></div>
+    </div>
+  </section>
+
+  <!-- ============ PAY HELPER ============ -->
+  <section id="view-pay" class="view">
+    <button class="back-link" onclick="App.go('plans')">← Go back</button>
+    <h1 class="title-gold">Easy Ways to Pay</h1>
+    <p class="subtitle">No card? No bank? Still no problem, beloved.</p>
+    <div id="pay-body"></div>
+    <div class="card">
+      <h3>🏛️ The letter for your caseworker</h3>
+      <p class="muted">If you are on Medicaid, your caseworker can ask the state to cover Earth Angels for you. Michelle wrote the letter. You just show it.</p>
+      <a class="btn gold" id="caseworker-mail" href="#" style="text-decoration:none">✉️ Send the letter</a>
+      <button class="btn" onclick="App.copyCaseworker()">📋 Copy the letter</button>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">Settings</h1>
+    <p class="subtitle">A helper can do this part.</p>
+    <div class="card">
+      <h3>💛 My helper</h3>
+      <p class="muted">The person who loves you and answers the phone.</p>
+      <label for="set-contact-name">Their name</label>
+      <input type="text" id="set-contact-name" placeholder="Who helps you">
+      <label for="set-contact-phone">Their phone number</label>
+      <input type="tel" id="set-contact-phone" placeholder="Their phone number">
+      <label for="set-michelle-phone">Michelle's phone number</label>
+      <input type="tel" id="set-michelle-phone" placeholder="Michelle's phone number">
+    </div>
+    <div class="card">
+      <h3>🧠 Michelle's AI brain</h3>
+      <p class="muted">A helper sets this up. With a key, Michelle and your friends can answer anything, and she remembers more every day.</p>
+      <label for="set-ai-key">AI key (helper only)</label>
+      <input type="password" id="set-ai-key" placeholder="Paste the AI key here">
+      <label for="set-ai-model">Which brain</label>
+      <select id="set-ai-model">
+        <option value="mistral-small-latest">Fast and smart (recommended)</option>
+        <option value="mistral-large-latest">Deepest wisdom</option>
+      </select>
+      <button class="btn gold" id="ai-toggle" onclick="App.toggleAI()">🧠 Turn the big brain ON</button>
+      <p class="center muted" id="ai-note"></p>
+    </div>
+    <div class="card">
+      <h3>👀 Make the words bigger</h3>
+      <div class="listen-bar">
+        <button class="btn" onclick="App.setTextSize(-1)">A− smaller</button>
+        <button class="btn" onclick="App.setTextSize(1)">A+ bigger</button>
+      </div>
+      <p class="center muted" id="text-size-note"></p>
+      <h3 style="margin-top:1rem">🗣️ Make the voice go slower</h3>
+      <div class="listen-bar">
+        <button class="btn" onclick="App.setRate(-0.1)">🐢 slower</button>
+        <button class="btn" onclick="App.setRate(0.1)">🐇 faster</button>
+      </div>
+      <p class="center muted" id="rate-note"></p>
+      <h3 style="margin-top:1rem">🌍 Language</h3>
+      <select id="set-lang" onchange="App.setLang(this.value)">
+        <option value="en-US">English</option>
+        <option value="es-US">Español</option>
+        <option value="fr-FR">Français</option>
+      </select>
+      <button class="btn gold" onclick="App.saveSettings()">💾 Save</button>
+    </div>
+  </section>
+
+  <!-- ============ ABOUT ============ -->
+  <section id="view-about" class="view">
+    <button class="back-link" onclick="App.go('home')">← Go back</button>
+    <h1 class="title-gold">About Earth Angels</h1>
+    <div class="card">
+      <p style="line-height:1.6">
+        <strong>Earth Angels</strong> is a golden friend on the phone for our beloved elders.
+        It keeps you safe from liars, stops the hurt, guards your money and your good name,
+        teaches you your rights, gives you friends and reasons to live,
+        and talks with you every day. Because <em>everyone is a star</em>.
+      </p>
+      <p style="margin-top:0.8rem; line-height:1.6">
+        Made by <strong>Michelle McBean</strong>, Parapsychology of Jesus Christ — preserving Native American and Egyptian
+        principles while preserving Jewish heritage. Justice for trafficking victims, for children, and for the
+        elderly who cannot speak for themselves.
+      </p>
+      <p style="margin-top:0.8rem">Sessions: $500. The first elders are free.</p>
+    </div>
+    <div class="listen-bar">
+      <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
+    </div>
+  </section>
+
+</div>
+
+<footer class="footer-quote">“I am the hope and the dream of the slave, and still I rise.”</footer>
+
+<script src="js/logic.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
