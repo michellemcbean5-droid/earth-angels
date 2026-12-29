@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#fdf3dd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Earth Angels">
 <meta name="description" content="Earth Angels — a voice-first golden companion for our beloved elders. By Michelle McBean.">
 <title>Earth Angels</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,7 +20,10 @@
 <div id="sky"></div>
 <div class="aura a1"></div><div class="aura a2"></div><div class="aura a3"></div>
 
-<div id="app">
+<div id="app" role="main">
+
+  <noscript><p class="center" style="padding:1rem; line-height:1.6">Earth Angels needs JavaScript turned on to keep you safe. Ask your helper to turn it on in the browser settings.</p></noscript>
+  <p id="offline-note" class="center" role="status" style="display:none; padding:0.7rem 1rem; line-height:1.5; background:#fff3ef; border-bottom:2px solid #e79a89">📴 You are offline right now. Do not worry — your angel still works. Everything golden lives right here on your phone.</p>
 
   <!-- ============ SIGN IN ============ -->
   <section id="view-signin" class="view active">
@@ -26,16 +33,16 @@
     <p class="subtitle">Type your name. Then pick four numbers.<br>Only you will know your numbers.</p>
     <div class="card">
       <label for="in-name">Your name</label>
-      <input type="text" id="in-name" placeholder="Type your name here" autocomplete="off">
+      <input type="text" id="in-name" placeholder="Type your name here" autocomplete="name">
       <p class="center" style="margin: 1rem 0 0.2rem"><strong>Your four numbers</strong></p>
       <p class="center muted" style="margin: 0 0 0.4rem">Pick any four numbers. Like 1-2-3-4.</p>
-      <div class="pin-row">
-        <input type="tel" id="pin-1" maxlength="1" inputmode="numeric">
-        <input type="tel" id="pin-2" maxlength="1" inputmode="numeric">
-        <input type="tel" id="pin-3" maxlength="1" inputmode="numeric">
-        <input type="tel" id="pin-4" maxlength="1" inputmode="numeric">
+      <div class="pin-row" role="group" aria-label="Your four secret numbers">
+        <input type="tel" id="pin-1" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="First number">
+        <input type="tel" id="pin-2" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="Second number">
+        <input type="tel" id="pin-3" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="Third number">
+        <input type="tel" id="pin-4" maxlength="1" inputmode="numeric" autocomplete="off" aria-label="Fourth number">
       </div>
-      <p id="signin-error" class="center muted"></p>
+      <p id="signin-error" class="center muted" role="alert"></p>
       <button class="btn gold" id="btn-signin" onclick="App.signIn()">✨ Come In</button>
     </div>
     <p class="center muted">Made by Michelle McBean<br>
@@ -85,8 +92,9 @@
     <h1 class="title-gold">Talk to Your Angel</h1>
     <p class="subtitle">Press the big gold button. Then just talk.<br>You can also type, if you like.</p>
     <div class="card">
-      <div class="chat-log" id="chat-log"></div>
-      <input type="text" id="chat-input" placeholder="Type here, if you like…">
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <label class="sr-only" for="chat-input">Type your message to your angel</label>
+      <input type="text" id="chat-input" placeholder="Type here, if you like…" maxlength="1000">
       <div class="listen-bar">
         <button class="btn gold mic-btn" id="mic-btn" onclick="App.toggleMic(this)">🎙️ Press to talk</button>
         <button class="btn" onclick="App.sendChat()" style="max-width:9rem">Send 💛</button>
@@ -103,8 +111,9 @@
     <p class="subtitle">Michelle is here day and night.<br>She remembers you. She answers anything.</p>
     <div class="card">
       <div id="michelle-memory"></div>
-      <div class="chat-log" id="michelle-log"></div>
-      <input type="text" id="michelle-input" placeholder="Ask Michelle anything…">
+      <div class="chat-log" id="michelle-log" aria-live="polite"></div>
+      <label class="sr-only" for="michelle-input">Type your question for Michelle</label>
+      <input type="text" id="michelle-input" placeholder="Ask Michelle anything…" maxlength="1000">
       <div class="listen-bar">
         <button class="btn gold mic-btn" id="mmic-btn" onclick="App.toggleMMic(this)">🎙️ Press to talk</button>
         <button class="btn" onclick="App.sendMichelle()" style="max-width:9rem">Send 💛</button>
@@ -123,8 +132,9 @@
     <p class="subtitle">Some days you just want company.<br>These friends are always home, and always kind.</p>
     <div id="friends-body"></div>
     <div class="card" id="friends-chat" style="display:none">
-      <div class="chat-log" id="friends-log"></div>
-      <input type="text" id="friends-input" placeholder="Type to your friend…">
+      <div class="chat-log" id="friends-log" aria-live="polite"></div>
+      <label class="sr-only" for="friends-input">Type your message to your friend</label>
+      <input type="text" id="friends-input" placeholder="Type to your friend…" maxlength="1000">
       <div class="listen-bar">
         <button class="btn gold" onclick="App.sendFriend()" style="text-align:center">Send 💛</button>
       </div>
@@ -266,9 +276,9 @@
     <p class="subtitle">Write down what happened. This is your proof.<br>You can send it to your helper, to a lawyer, or to the state.</p>
     <div class="card">
       <label for="case-what">What happened?</label>
-      <input type="text" id="case-what" placeholder="He took my check and yelled at me…">
+      <input type="text" id="case-what" placeholder="He took my check and yelled at me…" maxlength="500">
       <label for="case-who">Who did it?</label>
-      <input type="text" id="case-who" placeholder="Their name, or say: I did not know">
+      <input type="text" id="case-who" placeholder="Their name, or say: I did not know" maxlength="80">
       <button class="btn gold" onclick="App.saveCaseNote()">📝 Save this to my paper</button>
       <button class="btn" onclick="App.listenToScreen(this)">🔊 Read this page to me</button>
       <div id="case-list"></div>
@@ -341,22 +351,35 @@
       <label for="set-contact-name">Their name</label>
       <input type="text" id="set-contact-name" placeholder="Who helps you">
       <label for="set-contact-phone">Their phone number</label>
-      <input type="tel" id="set-contact-phone" placeholder="Their phone number">
+      <input type="tel" id="set-contact-phone" placeholder="Their phone number" autocomplete="tel">
       <label for="set-michelle-phone">Michelle's phone number</label>
-      <input type="tel" id="set-michelle-phone" placeholder="Michelle's phone number">
+      <input type="tel" id="set-michelle-phone" placeholder="Michelle's phone number" autocomplete="tel">
     </div>
     <div class="card">
       <h3>🧠 Michelle's AI brain</h3>
-      <p class="muted">A helper sets this up. With a key, Michelle and your friends can answer anything, and she remembers more every day.</p>
+      <p class="muted">A helper sets this up. Pick one of ten brains and paste its key. With a key, Michelle and your friends can answer anything, and she remembers more every day. No key? Her golden wisdom still answers you, day and night.</p>
+      <label for="set-ai-provider">Whose brain</label>
+      <select id="set-ai-provider" onchange="App.onProviderChange()">
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="google">Google Gemini</option>
+        <option value="mistral">Mistral AI</option>
+        <option value="groq">Groq</option>
+        <option value="deepseek">DeepSeek</option>
+        <option value="cohere">Cohere</option>
+        <option value="huggingface">Hugging Face</option>
+        <option value="stability">Stability AI (pictures)</option>
+        <option value="replicate">Replicate</option>
+      </select>
       <label for="set-ai-key">AI key (helper only)</label>
-      <input type="password" id="set-ai-key" placeholder="Paste the AI key here">
+      <input type="password" id="set-ai-key" placeholder="Paste the AI key here" autocomplete="off">
       <label for="set-ai-model">Which brain</label>
       <select id="set-ai-model">
         <option value="mistral-small-latest">Fast and smart (recommended)</option>
         <option value="mistral-large-latest">Deepest wisdom</option>
       </select>
       <button class="btn gold" id="ai-toggle" onclick="App.toggleAI()">🧠 Turn the big brain ON</button>
-      <p class="center muted" id="ai-note"></p>
+      <p class="center muted" id="ai-note" role="status"></p>
     </div>
     <div class="card">
       <h3>👀 Make the words bigger</h3>
@@ -372,7 +395,7 @@
       </div>
       <p class="center muted" id="rate-note"></p>
       <h3 style="margin-top:1rem">🌍 Language</h3>
-      <select id="set-lang" onchange="App.setLang(this.value)">
+      <select id="set-lang" aria-label="Language" onchange="App.setLang(this.value)">
         <option value="en-US">English</option>
         <option value="es-US">Español</option>
         <option value="fr-FR">Français</option>
@@ -409,6 +432,7 @@
 <footer class="footer-quote">“I am the hope and the dream of the slave, and still I rise.”</footer>
 
 <script src="js/logic.js"></script>
+<script src="js/providers.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

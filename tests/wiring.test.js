@@ -6,6 +6,7 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const appJs = fs.readFileSync(path.join(root, 'js/app.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'css/style.css'), 'utf8');
+const swJs = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 
 let passed = 0, failed = 0;
 function t(name, fn) {
@@ -122,6 +123,39 @@ t('css defines the signature animations, big sizing and fancy components', () =>
   if (!css.includes('var(--text-scale, 23px)')) throw new Error('base font not 23px');
   if (!css.includes('.word-card')) throw new Error('word card style missing');
   if (!css.includes('.mood-row')) throw new Error('mood style missing');
+});
+
+t('ten brains: provider picker in settings, registry loaded before app', () => {
+  if (!html.includes('id="set-ai-provider"')) throw new Error('provider picker missing');
+  ['OpenAI', 'Anthropic Claude', 'Google Gemini', 'Mistral AI', 'Groq', 'DeepSeek', 'Cohere', 'Hugging Face', 'Stability AI', 'Replicate'].forEach((n) => {
+    if (!html.includes(n)) throw new Error('provider option missing: ' + n);
+  });
+  const provTag = html.indexOf('js/providers.js');
+  const appTag = html.indexOf('js/app.js');
+  if (provTag === -1 || appTag === -1 || provTag > appTag) throw new Error('providers.js must load before app.js');
+  if (!fs.existsSync(path.join(root, 'js', 'providers.js'))) throw new Error('providers.js file missing');
+  if (!appJs.includes('aiChat')) throw new Error('app.js not wired to the provider door');
+  if (!appJs.includes('onProviderChange')) throw new Error('provider change handler missing');
+});
+
+t('service worker: v7 cache holds providers.js and guards only same-origin GETs', () => {
+  if (!swJs.includes('earth-angels-v7')) throw new Error('cache not bumped to v7');
+  if (!swJs.includes("'./js/providers.js'")) throw new Error('providers.js not cached for offline');
+  if (!swJs.includes("e.request.method !== 'GET'")) throw new Error('sw must pass non-GET through');
+  if (!swJs.includes('url.origin !== self.location.origin')) throw new Error('sw must pass cross-origin (AI) calls through');
+});
+
+t('senior accessibility: offline note, pin labels, focus ring, calm mode, sr labels', () => {
+  if (!html.includes('id="offline-note"')) throw new Error('offline note missing');
+  if (!html.includes('aria-label="First number"')) throw new Error('pin aria labels missing');
+  if (!html.includes('role="group" aria-label="Your four secret numbers"')) throw new Error('pin group label missing');
+  if (!html.includes('for="friends-input"')) throw new Error('friends input label missing');
+  if (!css.includes(':focus-visible')) throw new Error('focus ring missing');
+  if (!css.includes('prefers-reduced-motion')) throw new Error('calm mode missing');
+  if (!css.includes('.sr-only')) throw new Error('sr-only class missing');
+  if (!css.includes('min-height: 56px')) throw new Error('56px tap targets missing');
+  if (!appJs.includes('escapeHtml')) throw new Error('proof paper escaping missing');
+  if (!appJs.includes('addThinking')) throw new Error('thinking bubble missing');
 });
 
 console.log(`\n✦ ${passed} passed, ${failed} failed\n`);
