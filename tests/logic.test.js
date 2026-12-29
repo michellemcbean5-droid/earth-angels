@@ -104,6 +104,11 @@ t('case notes: dated entries, refuses empty, exports paper', () => {
   assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(L.addCaseNote({}, { what: 'He took my check', who: 'N' }).entry.dateOnly));
   assert.ok(L.caseNotesAsText({ caseNotes: [{ dateOnly: '2026-12-01', what: 'He yelled', who: 'X' }] }).includes('MY PROOF PAPER'));
 });
+t('case notes: very long stories are trimmed to a safe length', () => {
+  const e = L.addCaseNote({}, { what: 'x'.repeat(900), who: 'y'.repeat(200) }).entry;
+  assert.strictEqual(e.what.length, 500);
+  assert.strictEqual(e.who.length, 80);
+});
 t('check-in: streaks count and break', () => {
   const today = '2026-12-03';
   assert.strictEqual(L.streakCount({ lastCheckIn: today, checkInDays: ['2026-12-01','2026-12-02','2026-12-03'] }, today), 3);
