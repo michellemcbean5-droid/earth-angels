@@ -13,7 +13,7 @@
   --rose: #d98a7f;
   --sky: #a7c7e7;
   --ink: #4a3b22;
-  --ink-soft: #7a6a4d;
+  --ink-soft: #66552f;
   --shadow: 0 10px 30px rgba(184, 134, 11, 0.22);
   --radius: 26px;
 }
@@ -500,3 +500,49 @@ input:focus, select:focus { border-color: var(--gold-2); box-shadow: 0 0 0 4px r
   0%, 100% { box-shadow: 0 6px 22px rgba(212, 175, 55, 0.3); }
   50% { box-shadow: 0 6px 34px rgba(255, 214, 102, 0.65); }
 }
+
+/* ---------- v7 accessibility & polish ---------- */
+/* Every button is a comfortable thumb target, never a hunt */
+.btn { min-height: 56px; }
+.day-chip, .mood-btn { min-width: 56px; min-height: 56px; }
+
+/* Keyboard and switch users can always see where they are */
+:focus-visible {
+  outline: 4px solid var(--gold-1);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+h1:focus { outline: none; }
+
+/* Screen-reader-only labels for the chat boxes */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* "Thinking" bubble while Michelle or a friend composes a reply */
+.bubble.thinking {
+  opacity: 0.75;
+  font-style: italic;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* Calm mode: a phone set to reduce motion stills the sky and sparkles */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  #sky, .aura { display: none; }
+  html { scroll-behavior: auto; }
+}
+
+/* Long pasted words can never break the golden layout */
+.bubble { overflow-wrap: anywhere; }
+.chat-log { overscroll-behavior: contain; }
