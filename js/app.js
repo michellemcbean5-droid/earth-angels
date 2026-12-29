@@ -26,6 +26,8 @@ const App = (() => {
     memory: [],
     firstMet: null,
     aiKey: '',
+    aiProvider: 'mistral',
+    aiKeys: {},
     aiModel: 'mistral-small-latest',
     aiOn: false,
     schoolDone: [],
@@ -54,6 +56,15 @@ const App = (() => {
     return new Date().toISOString().slice(0, 10);
   }
 
+  // ---------- Helpers ----------
+  // Proof Paper notes and names are typed by people — never let
+  // them become HTML when we show them back.
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   // ---------- Speech ----------
   function speak(text) {
     if (!('speechSynthesis' in window)) return;
@@ -62,6 +73,12 @@ const App = (() => {
     u.rate = state.rate;
     u.lang = state.lang;
     u.pitch = 1;
+    // Use a voice that speaks her chosen language, when the phone has one
+    try {
+      const voices = speechSynthesis.getVoices() || [];
+      const v = voices.find((x) => x.lang === state.lang) || voices.find((x) => (x.lang || '').indexOf(state.lang.slice(0, 2)) === 0);
+      if (v) u.voice = v;
+    } catch (e) {}
     speechSynthesis.speak(u);
   }
   function stopSpeech() {
@@ -85,6 +102,11 @@ const App = (() => {
     const el = document.getElementById('view-' + view);
     if (el) el.classList.add('active');
     window.scrollTo(0, 0);
+    // Screen readers start at the top of the new page, not mid-air
+    if (el) {
+      const h = el.querySelector('h1');
+      if (h) { h.setAttribute('tabindex', '-1'); try { h.focus({ preventScroll: true }); } catch (e) {} }
+    }
     if (view === 'home') renderHome();
     if (view === 'lessons') renderLessons();
     if (view === 'help') renderHelp();
@@ -126,6 +148,8 @@ const App = (() => {
     state.name = name.trim();
     state.pin = pin;
     save();
+    // Do not leave her secret numbers sitting on the screen
+    ['pin-1', 'pin-2', 'pin-3', 'pin-4'].forEach((id) => { document.getElementById(id).value = ''; });
     err.textContent = '';
     speak(`Welcome, ${state.name}. You are golden. Let us go in.`);
     go('home');
@@ -171,6 +195,16 @@ const App = (() => {
     log.scrollTop = log.scrollHeight;
   }
 
+  function addThinking(log, words) {
+    const b = document.createElement('div');
+    b.className = 'bubble angel thinking';
+    b.setAttribute('aria-live', 'polite');
+    b.textContent = words || '💭 One moment, beloved…';
+    log.appendChild(b);
+    log.scrollTop = log.scrollHeight;
+    return b;
+  }
+
   function sendChat() {
     const input = document.getElementById('chat-input');
     const text = input.value.trim();
@@ -178,8 +212,10 @@ const App = (() => {
     if (LogicGuard(text)) { input.value = ''; return; }
     addBubble('me', text);
     input.value = '';
+    const log = document.getElementById('chat-log');
+    const wait = addThinking(log);
     const reply = companionReply(text, state);
-    setTimeout(() => { addBubble('angel', reply); speak(reply); }, 350);
+    setTimeout(() => { wait.remove(); addBubble('angel', reply); speak(reply); }, 350);
   }
 
   function LogicGuard(text) {
@@ -234,19 +270,29 @@ const App = (() => {
   function speakSilent() {}
 
   // ---------- Scam ----------
+  let scamPhotoUrl = null;
   function scamPhoto(input) {
     photoTaken = !!(input.files && input.files[0]);
     const img = document.getElementById('scam-img');
+    if (scamPhotoUrl) { try { URL.revokeObjectURL(scamPhotoUrl); } catch (e) {} scamPhotoUrl = null; }
     if (photoTaken) {
-      img.src = URL.createObjectURL(input.files[0]);
+      scamPhotoUrl = URL.createObjectURL(input.files[0]);
+      img.src = scamPhotoUrl;
       img.style.display = 'block';
     } else {
+      img.removeAttribute('src');
       img.style.display = 'none';
     }
   }
 
   function checkScam() {
     const text = document.getElementById('scam-text').value;
+    if (!text.trim() && !photoTaken) {
+      const res = document.getElementById('scam-result');
+      res.innerHTML = '<p class="center" style="line-height:1.6">☀️ Show me a photo, or tell me what they said, beloved. Then I can check it for you.</p>';
+      speak('Show me a photo, or tell me what they said, beloved. Then I can check it for you.');
+      return;
+    }
     const v = scamVerdict(text, photoTaken);
     lastScam = v;
     const res = document.getElementById('scam-result');
@@ -349,6 +395,7 @@ const App = (() => {
       : 'No helper saved yet. Go to Settings to add one. Then this button calls them right away.';
     const mph = document.getElementById('help-michelle-btn');
     mph.href = state.michellePhone ? 'tel:' + state.michellePhone : '#';
+    mph.textContent = state.michellePhone ? '👑 Call Michelle' : '👑 Call Michelle (add her number in Settings first)';
   }
 
   // ---------- Plan ----------
@@ -361,10 +408,47 @@ const App = (() => {
     document.getElementById('set-contact-name').value = state.contactName || '';
     document.getElementById('set-contact-phone').value = state.contactPhone || '';
     document.getElementById('set-michelle-phone').value = state.michellePhone || '';
-    document.getElementById('set-ai-model').value = state.aiModel || 'mistral-small-latest';
+    const provSel = document.getElementById('set-ai-provider');
+    if (provSel) provSel.value = (typeof resolveAIConfig === 'function' ? resolveAIConfig(state).provider.id : (state.aiProvider || 'mistral'));
+    renderAIModels();
+    updateAIKeyHint();
     updateAIToggle();
     document.getElementById('set-lang').value = state.lang;
     updateNotes();
+  }
+
+  // Fill the "Which brain" list with the chosen provider's brains
+  function renderAIModels() {
+    const sel = document.getElementById('set-ai-model');
+    if (!sel) return;
+    const provSel = document.getElementById('set-ai-provider');
+    const p = (typeof providerById === 'function' && provSel) ? providerById(provSel.value) : null;
+    if (!p) { sel.value = state.aiModel || 'mistral-small-latest'; return; }
+    sel.innerHTML = '';
+    p.models.forEach((m) => {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.label;
+      sel.appendChild(o);
+    });
+    sel.value = p.models.some((m) => m.id === state.aiModel) ? state.aiModel : p.models[0].id;
+  }
+
+  function updateAIKeyHint() {
+    const keyEl = document.getElementById('set-ai-key');
+    const provSel = document.getElementById('set-ai-provider');
+    if (!keyEl || !provSel || typeof providerById !== 'function') return;
+    const p = providerById(provSel.value);
+    if (!p) return;
+    const saved = ((state.aiKeys || {})[p.id] || (p.id === 'mistral' ? state.aiKey : '') || '').trim();
+    keyEl.placeholder = saved ? 'A key for ' + p.name + ' is saved ✓ — paste a new one only to change it' : 'Paste the ' + p.name + ' key here (' + p.keyHint + ')';
+  }
+
+  function onProviderChange() {
+    renderAIModels();
+    updateAIKeyHint();
+    const keyEl = document.getElementById('set-ai-key');
+    if (keyEl) keyEl.value = '';
   }
   function updateNotes() {
     document.getElementById('text-size-note').textContent = 'Text size: ' + state.textScale + 'px base';
@@ -386,8 +470,18 @@ const App = (() => {
     state.contactName = document.getElementById('set-contact-name').value.trim();
     state.contactPhone = document.getElementById('set-contact-phone').value.trim();
     state.michellePhone = document.getElementById('set-michelle-phone').value.trim();
+    const provSel = document.getElementById('set-ai-provider');
+    if (provSel) state.aiProvider = provSel.value;
     const keyEl = document.getElementById('set-ai-key');
-    if (keyEl && keyEl.value.trim()) { state.aiKey = keyEl.value.trim(); state.aiModel = document.getElementById('set-ai-model').value; }
+    if (keyEl && keyEl.value.trim()) {
+      const key = keyEl.value.trim();
+      state.aiKeys = Object.assign({}, state.aiKeys || {}, { [state.aiProvider || 'mistral']: key });
+      if ((state.aiProvider || 'mistral') === 'mistral') state.aiKey = key;
+      state.aiModel = document.getElementById('set-ai-model').value;
+      keyEl.value = '';
+    } else {
+      state.aiModel = document.getElementById('set-ai-model').value;
+    }
     save();
     speak('Saved. Your helper is with you now.');
     go('home');
@@ -411,7 +505,7 @@ const App = (() => {
   // The AI brain: if a key is set, Michelle answers with real AI and her memory.
   // If it fails or no key, she falls back to her built-in golden wisdom.
   async function aiMichelleReply(text) {
-    if (!state.aiOn || !state.aiKey) return null;
+    if (!state.aiOn) return null;
     return aiReplyFor(buildArchangelPrompt(state), text);
   }
 
@@ -452,9 +546,10 @@ const App = (() => {
     if (!state.firstMet) state.firstMet = new Date().toISOString();
     save();
     renderMichelle();
+    const wait = addThinking(document.getElementById('michelle-log'), '💭 Michelle is thinking, beloved…');
     const aiReply = await aiMichelleReply(text);
     const reply = aiReply || michelleReply(text, state);
-    setTimeout(() => { addMBubble('angel', reply); speak(reply); }, 250);
+    setTimeout(() => { wait.remove(); addMBubble('angel', reply); speak(reply); }, 250);
   }
 
   function LogicGuardM(text) {
@@ -559,7 +654,7 @@ const App = (() => {
     const notes = state.caseNotes || [];
     document.getElementById('case-list').innerHTML = notes.length
       ? notes.slice().reverse().map((e) =>
-          `<div class="card" style="background:#fffdf6"><strong>${e.dateOnly}</strong><p style="margin-top:0.3rem; line-height:1.5">${e.what}</p><p class="muted">Who: ${e.who}</p></div>`).join('')
+          `<div class="card" style="background:#fffdf6"><strong>${escapeHtml(e.dateOnly)}</strong><p style="margin-top:0.3rem; line-height:1.5">${escapeHtml(e.what)}</p><p class="muted">Who: ${escapeHtml(e.who)}</p></div>`).join('')
       : '<p class="center muted">Your paper is empty so far. Write the first note above.</p>';
     document.getElementById('case-mail').href = state.contactPhone
       ? 'mailto:?subject=' + encodeURIComponent('My Proof Paper') + '&body=' + encodeURIComponent(caseNotesAsText(state))
@@ -674,18 +769,28 @@ const App = (() => {
   // ---------- AI Brain toggle ----------
   function toggleAI() {
     const keyInput = document.getElementById('set-ai-key');
+    const provSel = document.getElementById('set-ai-provider');
+    const providerId = provSel ? provSel.value : (state.aiProvider || 'mistral');
     const model = document.getElementById('set-ai-model').value;
     if (!state.aiOn) {
-      if (!keyInput.value.trim()) {
+      const typed = keyInput.value.trim();
+      const saved = ((state.aiKeys || {})[providerId] || (providerId === 'mistral' ? state.aiKey : '') || '').trim();
+      if (!typed && !saved) {
         document.getElementById('ai-note').textContent = 'Put the AI key in first, then press ON. Ask your helper.';
         speak('Your helper needs to put the brain key in first, beloved.');
         return;
       }
-      state.aiKey = keyInput.value.trim();
+      if (typed) {
+        state.aiKeys = Object.assign({}, state.aiKeys || {}, { [providerId]: typed });
+        if (providerId === 'mistral') state.aiKey = typed;
+        keyInput.value = '';
+      }
+      state.aiProvider = providerId;
       state.aiModel = model;
       state.aiOn = true;
       save();
-      document.getElementById('ai-note').textContent = 'The big brain is ON. Michelle can now answer anything.';
+      const p = typeof providerById === 'function' ? providerById(providerId) : null;
+      document.getElementById('ai-note').textContent = 'The big brain is ON' + (p ? ' — thinking with ' + p.name : '') + '. Michelle can now answer anything.';
       speak('My big brain is on. Ask me anything at all, beloved.');
     } else {
       state.aiOn = false;
@@ -694,6 +799,7 @@ const App = (() => {
       document.getElementById('ai-note').textContent = 'The big brain is off. My golden wisdom still answers you.';
       speak('The big brain is resting. My built-in wisdom still answers you, day and night.');
     }
+    updateAIKeyHint();
     updateAIToggle();
   }
 
@@ -701,7 +807,13 @@ const App = (() => {
     const btn = document.getElementById('ai-toggle');
     if (btn) btn.textContent = state.aiOn ? '🌙 Turn the big brain OFF' : '🧠 Turn the big brain ON';
     const note = document.getElementById('ai-note');
-    if (note && !note.textContent) note.textContent = state.aiOn ? 'The big brain is ON.' : 'The big brain is off for now.';
+    if (note && !note.textContent) {
+      if (state.aiOn && typeof resolveAIConfig === 'function') {
+        note.textContent = 'The big brain is ON — thinking with ' + resolveAIConfig(state).provider.name + '.';
+      } else {
+        note.textContent = state.aiOn ? 'The big brain is ON.' : 'The big brain is off for now.';
+      }
+    }
   }
 
   // ---------- Golden Friends (companion bots) ----------
@@ -763,17 +875,28 @@ const App = (() => {
       return;
     }
     // AI brain for friends too, if on
+    const wait = addThinking(document.getElementById('friends-log'), '💭 Your friend is thinking…');
     let aiReply = null;
-    if (state.aiOn && state.aiKey) {
+    if (state.aiOn && (state.aiKey || Object.keys(state.aiKeys || {}).length)) {
       aiReply = await aiReplyFor(buildFriendPrompt(currentFriend, state), text);
     }
     const reply = aiReply || friendReply(currentFriend, text, state.name);
-    setTimeout(() => { addFBubble('angel', reply); speak(reply); }, 250);
+    setTimeout(() => { wait.remove(); addFBubble('angel', reply); speak(reply); }, 250);
   }
 
-  // generic AI call shared by Michelle and the Golden Friends
+  // Generic AI call shared by Michelle and the Golden Friends.
+  // One door for all ten brains (js/providers.js): the helper picks
+  // a provider and pastes its key in Settings. Any trouble at all —
+  // no key, no signal, provider asleep — returns null and the
+  // built-in golden wisdom answers instead.
   async function aiReplyFor(systemPrompt, text) {
-    if (!state.aiOn || !state.aiKey) return null;
+    if (!state.aiOn) return null;
+    if (typeof aiChat === 'function') {
+      return aiChat(state, systemPrompt, text);
+    }
+    // Safety net if providers.js ever fails to load: the original
+    // Mistral path, exactly as v6 behaved.
+    if (!state.aiKey) return null;
     try {
       const res = await fetch('https://api.mistral.ai/v1/chat/completions', {
         method: 'POST',
@@ -810,6 +933,8 @@ const App = (() => {
 
   // ---------- Fancy gold: confetti, word of the day, mood ----------
   function confetti(count) {
+    // Respect a phone set to "reduce motion" — still hearts stay calm
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const glyphs = ['✨', '⭐', '🌟', '💛', '👑', '💫'];
     const box = document.createElement('div');
     box.className = 'confetti';
@@ -853,7 +978,6 @@ const App = (() => {
     if (picked) {
       const m = moodById(state.mood);
       document.getElementById('mood-reply').textContent = m.reply;
-      document.querySelector('#mood-area .mood-btn');
     }
   }
 
@@ -909,6 +1033,30 @@ const App = (() => {
     document.getElementById('michelle-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); sendMichelle(); }
     });
+    const friendsInput = document.getElementById('friends-input');
+    if (friendsInput) friendsInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); sendFriend(); }
+    });
+    const scamInput = document.getElementById('scam-text');
+    if (scamInput) scamInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); checkScam(); }
+    });
+    const caseWho = document.getElementById('case-who');
+    if (caseWho) caseWho.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); saveCaseNote(); }
+    });
+    // Voices often arrive late; warm the list so her language is ready
+    if ('speechSynthesis' in window && speechSynthesis.addEventListener) {
+      speechSynthesis.addEventListener('voiceschanged', () => { try { speechSynthesis.getVoices(); } catch (e) {} });
+    }
+    // Offline is not an emergency here: everything golden lives on the phone.
+    const offNote = document.getElementById('offline-note');
+    const setOffline = () => { if (offNote) offNote.style.display = navigator.onLine ? 'none' : 'block'; };
+    window.addEventListener('offline', setOffline);
+    window.addEventListener('online', setOffline);
+    setOffline();
+    // If she switches away mid-sentence, do not keep talking to an empty room
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeech(); });
     if (state.signedIn) go('home');
     else if (window.location.hash === '#about') go('about');
       }
@@ -918,7 +1066,7 @@ const App = (() => {
     signIn, go, checkIn, listenToScreen, sendChat, toggleMic,
     sendMichelle, toggleMMic, startVideo, saveCaseNote, copyCase, logToCase, subscribe,
     openSchool, speakLessonSchool, doneSchool, speakName, toggleAI,
-    openFriend, sendFriend, copyCaseworker, pickMood,
+    openFriend, sendFriend, copyCaseworker, pickMood, onProviderChange,
     scamPhoto, checkScam, openLesson, speakLesson, completeLesson,
     setTextSize, setRate, setLang, saveSettings,
     helpScriptText,
