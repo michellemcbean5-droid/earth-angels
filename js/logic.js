@@ -308,13 +308,13 @@ function abuseHelp(topicId) {
    MY PROOF PAPER — evidence log
    ============================================================ */
 function addCaseNote(state, note) {
-  const what = (note.what || '').trim();
+  const what = (note.what || '').trim().slice(0, 500);
   if (!what) return null;
   const entry = {
     date: new Date().toISOString(),
     dateOnly: new Date().toISOString().slice(0, 10),
     what,
-    who: (note.who || 'I did not say').trim(),
+    who: (note.who || 'I did not say').trim().slice(0, 80),
   };
   const notes = (state.caseNotes || []).concat([entry]);
   return { entry, caseNotes: notes };
